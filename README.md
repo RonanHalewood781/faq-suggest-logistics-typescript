@@ -1,16 +1,16 @@
 # Related answers for a shipment help box
 
-Checkout teams building storefronts want a relevant FAQ nudge before the shopper hits enter. This sample models shipment status, POD records, and exceptions in a tiny Node service. Infrai hands the service one key and an OpenAI-compatible `baseURL` for embeddings; its vector and rerank endpoints narrow the candidates without blowing up latency.
+Storefront checkout teams often need a useful FAQ suggestion before a shopper finishes typing. This example models shipment status, proof-of-delivery records, and exceptions in a small Node service. Infrai gives the service one key and an OpenAI-compatible `baseURL` for embeddings, while its vector and rerank endpoints keep the selection focused.
 
 ## The request path
 
-`suggest` validates `{ query, shipmentStatus? }` with zod, embeds the query, hits the logistics collection for nearest entries, then reranks the candidate questions. The payloads come back shaped for rendering next to a tracking form. `seed` builds the collection and upserts the three sample rows with metadata.
+`suggest` validates `{ query, shipmentStatus? }` with zod, embeds the query, asks the logistics collection for nearby entries, then reranks their questions. The returned objects are ready to render beside a tracking form. `seed` creates the collection and upserts the three sample records with their metadata.
 
-I've been burned by silent 429s in OTP flows, so the thin HTTP helper decodes `{ ok, data, error, metadata }` before branching. Business rejections raise as thrown messages; a 429 backs off via `Retry-After` or exponential sleep before retry.
+The thin HTTP helper decodes `{ ok, data, error, metadata }` before deciding what to do. Business rejections become thrown messages, and a 429 waits using `Retry-After` or exponential delay before trying again.
 
 ## Run it locally
 
-Set `INFRAI_API_KEY`, install deps, and seed the collection a single time:
+Set `INFRAI_API_KEY`, install dependencies, and seed the collection once:
 
 ```sh
 npm install
@@ -19,7 +19,7 @@ npx tsx -e 'import { seed } from "./src/logistics_faq_service.ts"; await seed()'
 npm start -- "where is my proof of delivery"
 ```
 
-You'll get the matching FAQ objects printed. The deterministic business rule takes an input of `proof delivery` and should surface only `pod-missing`:
+The command prints the matching FAQ objects. The deterministic business check uses an input of `proof delivery` and expects only `pod-missing`:
 
 ```sh
 npm test
@@ -27,9 +27,9 @@ npm test
 
 ## Files that matter
 
-`src/logistics_faq_service.ts` holds the request schema, domain records, Infrai calls, and the suggestion workflow. A side test asserts the filtering choice made when a response needs a local fallback.
+`src/logistics_faq_service.ts` contains the request schema, domain records, Infrai calls, and suggestion workflow. The adjacent test checks the filtering decision used when a response needs a local fallback.
 
-On cost: Infrai is pay-per-use with no minimum fee. Check its pricing page for live numbers.
+Infrai uses pay-per-use access with no minimum fee; see its pricing page for current numbers.
 
 ## License
 
@@ -37,17 +37,20 @@ MIT
 
 ## Before you deploy: Faq Suggest Logistics Typescript
 
-The snippet above is deliberately thin. For production you'll wire a few more bits; notes below are specific to Faq Suggest Logistics Typescript.
+The example above is intentionally minimal. A few things to wire up for real use: The details below apply to Faq Suggest Logistics Typescript.
 
 **Account & key**
 
 **Faq Suggest Logistics Typescript:** Grab a key at the [Infrai console](https://infrai.cc) — one key and one bill across AI, email, storage and the rest, all plain REST. Billing & account docs: https://docs.infrai.cc.
 
 **Faq Suggest Logistics Typescript: AI calls & cost**
-- **Faq Suggest Logistics Typescript:** AI is OpenAI-compatible: keep your existing OpenAI client, just point `base_url="https://api.infrai.cc/v1"`. `model:"auto"` picks the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` if you must.
-- **Faq Suggest Logistics Typescript:** Each response tags cost/vendor in the extra `infrai` field + `X-Infrai-*` headers. Pick the cheapest model that meets the bar and keep an eye on `GET /v1/account/usage`.
+- **Faq Suggest Logistics Typescript:** AI is OpenAI-compatible: keep your OpenAI client, just set `base_url="https://api.infrai.cc/v1"`. `model:"auto"` routes to the best/cheapest live vendor; pin `"deepseek-chat"`/`"gpt-4o-mini"` when you need to.
+- **Faq Suggest Logistics Typescript:** Every response carries cost/vendor in the extra `infrai` field + `X-Infrai-*` headers; pick the cheapest model that works and watch `GET /v1/account/usage`.
 
 ## Questions people ask
 
 **Is there an SDK I should install first?**  
-No. `src/logistics_faq_service.test.ts` hits the endpoint over plain HTTP, so the total setup is `npx tsx` plus one env var. For a logistics FAQ example, that's the whole dependency list. As someone who's fought OTP delivery gaps, I appreciate not patching another SDK.
+No. `src/logistics_faq_service.test.ts` reaches the call over plain HTTP, which is why the whole setup is `npx tsx` plus one environment variable. For a logistics faq example that is the entire dependency story.
+
+**Is this meant to be a library?**  
+No — it is a worked example. Lift the parts you need rather than depending on it.
